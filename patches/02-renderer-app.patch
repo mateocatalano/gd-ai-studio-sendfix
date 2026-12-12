@@ -1,0 +1,18 @@
+diff --git a/renderer/app.js b/renderer/app.js
+index 8447763..aeb2ffb 100644
+--- a/renderer/app.js
++++ b/renderer/app.js
+@@ -1982,6 +1982,13 @@ const runLiveSend = async (btn) => {
+   try {
+     const res = await geo.live.sendeAnEditor(activeSession.id);
+     if (res.ok) {
++      if (res.art === "EXPORT_GMD") {
++        systemLine(`Editor not connected (${res.grund}). Level exported as ${res.datei?.name} – ${res.objekte} objects. Import that file in GD (Level > Import).`);
++        activeSession = await geo.sessions.active().catch(() => activeSession);
++        renderFiles(activeSession);
++        showLevelChip(activeSession);
++        return;
++      }
+       let msg = res.art === "NICHTS_NEU" ? "Nichts Neues zu senden (Level schon aktuell)." : "Gesendet: " + res.art;
+       if (res.gruppe) msg += " (Gruppe " + res.gruppe + ")";
+       if (res.neueObjekte) msg += ", " + res.neueObjekte + " neue Objekte";

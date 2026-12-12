@@ -1,0 +1,75 @@
+diff --git a/lib/gd-live-senden.js b/lib/gd-live-senden.js
+index cb99cbc..d370d93 100644
+--- a/lib/gd-live-senden.js
++++ b/lib/gd-live-senden.js
+@@ -1,6 +1,7 @@
+ // app/lib/gd-live-senden.js – Sichere Sendelogik: Original mit dekoriertem Ergebnis vergleichen.
+ // Reine Funktionen + Ablauf. Kein Electron, kein WebSocket – testbar.
+ 
++import fs from "node:fs";
+ import { parseLevel } from "./gd-live-parse.js";
+ import { levelAusDatei } from "./gd-level-format.js";
+ 
+@@ -271,7 +272,7 @@ export async function sendeDeko({ gdLive, files, sessionId, bestaetigung, aktuel
+     return { art: "ADD_OBJECTS", gruppe, neueObjekte: cmp.neueObjekte.length, gesendet, check };
+   } else {
+     // Kopf geändert oder alte Objekte verändert → REPLACE_LEVEL_STRING nur nach Bestätigung
+-    const ziel = parseLevel(dekoriert);
++    const ziel = { objects: gueltigeObjekte(dekoriert) };
+     if (!ziel.objects.length) {
+       throw new Error("The decorated level contains no valid GD objects; canceled to avoid clearing the editor.");
+     }
+@@ -294,6 +295,53 @@ export async function entferneKIDeko({ gdLive, gruppe }) {
+   return { ok: true };
+ }
+ 
++// Nur echte Objekte zählen: Kopfzeilen (kA13,...) haben kein 1/2/3 und sind keine Objekte.
++export function gueltigeObjekte(levelString) {
++  const { objects } = parseLevel(levelString);
++  return objects.filter((o) => o["1"] && o["2"] !== undefined && o["3"] !== undefined);
++}
++
++// Ohne laufenden GD-Editor: dekoriertes Level als .gmd (und .gdlvl) in die Sitzung legen.
++// Der Editor wird nie gebraucht, es wird nichts im Spiel überschrieben – reine Dateiausgabe.
++export async function exportiereDeko({ files, sessionId, aktuellerStand }) {
++  let dekoriert = aktuellerStand;
++  let quelle = null;
++
++  if (dekoriert === undefined || dekoriert === null) {
++    const list = files.listFiles(sessionId);
++    const kandidaten = list.filter((f) => f.kind === "level" && /\.(gdlvl|gmd)$/i.test(f.name));
++    quelle = kandidaten.find((f) => f.folder === "ausgabe") || kandidaten[0] || null;
++    if (!quelle) {
++      throw new Error("Kein Level in der Sitzung – erst importieren oder dekorieren, dann senden.");
++    }
++    dekoriert = await readFileUtf8(files.resolveSafe(sessionId, quelle.name));
++  }
++
++  dekoriert = levelAusDatei(dekoriert);
++  const objects = gueltigeObjekte(dekoriert);
++  if (!objects.length) {
++    throw new Error("Das Level enthält keine GD-Objekte – Export abgebrochen (nichts überschrieben).");
++  }
++
++  const rohName = (quelle?.name || "deko").replace(/\.(gdlvl|gmd)$/i, "");
++  const stem = rohName.replace(/-deko-\d+$/i, "") || "deko";
++  const gmdName = stem + "-gd.gmd";
++  const gmd = files.gmdAusLevel(dekoriert, stem);
++  const datei = files.writeText(sessionId, gmd, gmdName);
++  let ziel = "eingabe";
++  try { files.setFolder(sessionId, gmdName, "ausgabe"); ziel = "ausgabe"; } catch (e) { /* bleibt sonst im Eingangsordner */ }
++  const pfad = files.resolveSafe(sessionId, gmdName);
++  const st = fs.statSync(pfad);
++
++  return {
++    art: "EXPORT_GMD",
++    datei: { ...datei, path: pfad, folder: ziel, size: st.size },
++    objekte: objects.length,
++    stein: dekoriert.length,
++    hinweis: "Editor nicht verbunden – Level als .gmd exportiert (in GD über Level-Import laden).",
++  };
++}
++
+ // Nimmt eine .gmd, eine verpackte .gdlvl oder einen rohen Levelstring und gibt den Levelstring zurueck.
+ export function levelTextInhalt(text) {
+   return levelAusDatei(text);

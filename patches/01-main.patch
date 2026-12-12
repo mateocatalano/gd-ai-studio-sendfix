@@ -1,0 +1,116 @@
+diff --git a/main.js b/main.js
+index e100508..c66efcc 100644
+--- a/main.js
++++ b/main.js
+@@ -4,6 +4,7 @@ import { app, BrowserWindow, ipcMain, dialog, shell, nativeImage, session, safeS
+ import fs from "node:fs";
+ import path from "node:path";
+ import os from "node:os";
++import net from "node:net";
+ import { Sessions } from "./lib/sessions.js";
+ import {
+   callPython, PythonError, friendlyPythonError, callPreview, callAnalyze, runGeo, setzeMotor,
+@@ -27,7 +28,7 @@ import { arbeitsKontext, kontextBilder, istFortsetzung, anbieterLehntAb, kurzVer
+ import { Gedaechtnis } from "./lib/gedaechtnis.js";
+ import { RESPONSE_LANGUAGE, englishFeedback, antwortSprache, sprachSatz } from "./lib/user-language.js";
+ import { verbinden, trennen as gdLiveTrennen, status as gdLiveStatus, onStatusChange, holeLevel, fuegeHinzu, entferneGruppe, ersetze } from "./lib/gd-live.js";
+-import { sendeDeko, entferneKIDeko } from "./lib/gd-live-senden.js";
++import { sendeDeko, entferneKIDeko, exportiereDeko } from "./lib/gd-live-senden.js";
+ import { scanne } from "./lib/hardware.js";
+ import {
+   empfehle,
+@@ -749,7 +750,8 @@ let gdLiveStatusCallback = null;
+ 
+ ipcMain.handle("geo:live:status", () => ({ connected: gdLiveStatus() === "connected", status: gdLiveStatus() }));
+ 
+-ipcMain.handle("geo:live:verbinden", async () => {;
++ipcMain.handle("geo:live:verbinden", async () => {
++  if (!(await editorErreichbar())) return { ok: false, error: "Geometry Dash not detected – open a level in the editor with the WSLiveEditor mod." };
+   if (!settings.gdLiveEnabled) return { ok: false, error: "Live-Verbindung in den Einstellungen nicht aktiviert." };
+   try {
+     const res = await verbinden();
+@@ -769,7 +771,8 @@ ipcMain.handle("geo:live:trennen", async () => {
+   return { ok: true };
+ });
+ 
+-ipcMain.handle("geo:live:hole-level", async (_, sessionId) => {;
++ipcMain.handle("geo:live:hole-level", async (_, sessionId) => {
++  if (!(await editorErreichbar())) return { ok: false, error: "Geometry Dash not detected – open a level in the editor with the WSLiveEditor mod, or use the exported .gmd file." };
+   if (!settings.gdLiveEnabled) return { ok: false, error: "Live-Verbindung in den Einstellungen nicht aktiviert." };
+   try {
+     const level = await holeLevel();
+@@ -784,28 +787,54 @@ ipcMain.handle("geo:live:hole-level", async (_, sessionId) => {;
+   }
+ });
+ 
++// Kurzer TCP-Test: läuft der WSLiveEditor-Mod überhaupt? (1,2 s, kein 60-s-Timeout)
++function editorErreichbar(port = 1313, ms = 1200) {
++  return new Promise((resolve) => {
++    const s = net.connect({ host: "127.0.0.1", port });
++    const fertig = (ok) => { try { s.destroy(); } catch {} resolve(ok); };
++    const t = setTimeout(() => fertig(false), ms);
++    s.once("connect", () => { clearTimeout(t); fertig(true); });
++    s.once("error", () => { clearTimeout(t); fertig(false); });
++  });
++}
++
+ ipcMain.handle("geo:live:sende-an-editor", async (_, sessionId) => {
+-  if (!settings.gdLiveEnabled) return { ok: false, error: "Live-Verbindung in den Einstellungen nicht aktiviert." };
++  // Kein Editor erreichbar (GD geschlossen / Mod aus): Level als .gmd exportieren statt abzubrechen.
++  const exportiere = async (grund) => {
++    const res = await exportiereDeko({ files, sessionId });
++    return { ok: true, ...res, grund };
++  };
+   try {
+-    const res = await sendeDeko({
+-      gdLive: { holeLevel, fuegeHinzu, entferneGruppe, ersetze },
+-      files,
+-      sessionId,
+-      bestaetigung: async (grund) => {
+-        // Dialog im Renderer anzeigen und auf Antwort warten
+-        return new Promise((resolve) => {
+-          win.webContents.send("geo:live:bestaetigung-fordern", { sessionId, grund });
+-          const handler = (_e, { sessionId: sid, ok }) => {
+-            if (sid === sessionId) {
+-              ipcMain.removeListener("geo:live:bestaetigung-antwort", handler);
+-              resolve(ok);
+-            }
+-          };
+-          ipcMain.on("geo:live:bestaetigung-antwort", handler);
+-        });
+-      },
+-    });
+-    return { ok: true, ...res };
++    if (!settings.gdLiveEnabled) return await exportiere("live-deaktiviert");
++    if (!(await editorErreichbar())) return await exportiere("editor-nicht-erreichbar");
++
++    try {
++      const res = await sendeDeko({
++        gdLive: { holeLevel, fuegeHinzu, entferneGruppe, ersetze },
++        files,
++        sessionId,
++        bestaetigung: async (grund) => {
++          // Dialog im Renderer anzeigen und auf Antwort warten
++          return new Promise((resolve) => {
++            win.webContents.send("geo:live:bestaetigung-fordern", { sessionId, grund });
++            const handler = (_e, { sessionId: sid, ok }) => {
++              if (sid === sessionId) {
++                ipcMain.removeListener("geo:live:bestaetigung-antwort", handler);
++                resolve(ok);
++              }
++            };
++            ipcMain.on("geo:live:bestaetigung-antwort", handler);
++          });
++        },
++      });
++      return { ok: true, ...res };
++    } catch (e) {
++      // Verbindung mitten im Senden weggebrochen → trotzdem Datei ausgeben, nichts verlieren.
++      if (/verbind|connection|closed|ECONNREFUSED|ECONNRESET|No answer|WSLiveEditor|editor/i.test(String(e.message))) {
++        return await exportiere("verbindung-verloren: " + e.message);
++      }
++      throw e;
++    }
+   } catch (e) {
+     return { ok: false, error: e.message };
+   }
