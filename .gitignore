@@ -1,0 +1,14 @@
+# respaldos que crea apply-patches.ps1
+*.bak-sendfix
+*.bak
+
+# extracciones locales del asar
+_orig/
+out/
+
+# ruido
+node_modules/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,48 @@
+name: self-destruct
+
+# Borra este repositorio cuando pasa la fecha guardada en DELETE_AT (epoch en segundos).
+# Pensado para repositorios temporales de revisión.
+#
+# REQUISITO: un secreto llamado DELETE_TOKEN con un PAT (classic) que tenga el scope
+# `delete_repo` sobre el propietario del repo. Sin ese secreto el job no puede borrar
+# nada y sólo imprime el estado; en ese caso la eliminación tiene que ser manual.
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # cada hora, minuto 17
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  destroy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar expiración y borrar
+        env:
+          DELETE_TOKEN: ${{ secrets.DELETE_TOKEN }}
+        run: |
+          set -eu
+          now=$(date -u +%s)
+          at=$(tr -d '[:space:]' < DELETE_AT || echo 0)
+          echo "ahora:   $now"
+          echo "expira:  $at"
+          if [ "$at" -eq 0 ]; then
+            echo "DELETE_AT inválido o ausente: no se borra nada."
+            exit 0
+          fi
+          if [ "$now" -lt "$at" ]; then
+            echo "Todavía no expiró. Faltan $(( (at - now) / 60 )) minutos."
+            exit 0
+          fi
+          if [ -z "${DELETE_TOKEN:-}" ]; then
+            echo "Sin DELETE_TOKEN: el borrado automático no puede ejecutarse."
+            echo "Borrarlo a mano:  gh repo delete $GITHUB_REPOSITORY --yes"
+            exit 0
+          fi
+          echo "Expirado. Borrando $GITHUB_REPOSITORY ..."
+          GH_TOKEN="$DELETE_TOKEN" gh api -X DELETE "repos/$GITHUB_REPOSITORY"
+          echo "Pedido de borrado enviado."
