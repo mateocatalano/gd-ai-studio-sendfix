@@ -1,0 +1,28 @@
+{
+  "katalog": [
+    {
+      "minVRAM": 8,
+      "modell": "qwen2.5vl:7b",
+      "name": "Qwen 2.5 VL 7B (local, sees images)",
+      "bilder": true,
+      "kontext": 24576,
+      "downloadGB": 6,
+      "qualitaet": "Sees images, so it can check its own work. Runs on your PC – slower and simpler results than the recommended cloud models."
+    },
+    {
+      "minVRAM": 4,
+      "minRAM": 16,
+      "modell": "qwen2.5vl:3b",
+      "name": "Qwen 2.5 VL 3B (local, sees images)",
+      "bilder": true,
+      "kontext": 24576,
+      "downloadGB": 3.2,
+      "qualitaet": "Sees images. For PCs with little graphics memory or none: runs mostly on the processor, so it is slow, and results are simpler than with larger models."
+    }
+  ],
+  "fallback": {
+    "empfehlung": "NVIDIA NIM (free, cloud) with the image model Nemotron 3.5 Super VL",
+    "url": "https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b"
+  },
+  "hinweis": "Nur gemessene Modelle (B22-Regel). qwen2.5vl:7b am 2026-11-25 echt geprüft: über OpenCode 1.19.6 eingetragen, Bildtest bestanden (\"Blue\"); mit 24k Kontext belegt es ~14 GB – auf einer 12-GB-Karte läuft ein Teil auf dem Prozessor (spürbar langsamer). Die alten Qwen3-Textmodelle sind raus: sie sehen keine Bilder. qwen2.5vl:3b am 2026-11-26 geprüft: Bildtest bestanden (\"Blue\"); mit 24k Kontext ~11 GB, auf der RTX 3060 lief es ganz auf dem Prozessor – erste Antwort mit Laden 85 s."
+}

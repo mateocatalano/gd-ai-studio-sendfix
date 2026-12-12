@@ -10,3 +10,5 @@
 *.js text eol=lf
 *.md text eol=lf
 DELETE_AT text eol=lf
+*.zip binary
+*.png binary

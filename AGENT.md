@@ -68,7 +68,7 @@ Si `--check` falla, el archivo base es otro: aplicá a mano con `docs/PATCHES.md
 
 ---
 
-## Qué cambia (resumen; no hace falta leer más)
+## Tarea 1 — parche de envío: qué cambia (resumen; no hace falta leer más)
 
 | Archivo | Cambio |
 |---|---|
@@ -82,6 +82,33 @@ Contrato nuevo de `geo:live:sende-an-editor`:
 { ok: true, art: "EXPORT_GMD", grund, datei: { name, folder, path, size }, objekte, stein, hinweis }
 ```
 
+## Tarea 2 — diseño nuevo
+
+`design/renderer/` es la interfaz nueva tal como está aplicada en la copia `GD AI Studio`.
+Para llevarla a otra copia (por ejemplo `GD-AI-Studio-fresh`, que sigue con el diseño viejo):
+
+```powershell
+$dst = "<...>\resources\app\renderer"
+Copy-Item design\renderer\index.html   "$dst\index.html"   -Force
+Copy-Item design\renderer\styles.css   "$dst\styles.css"   -Force
+Copy-Item design\renderer\particles.js "$dst\particles.js" -Force
+Copy-Item design\renderer\app.js       "$dst\app.js"       -Force   # ver nota
+```
+
+Nota: `design/renderer/app.js` es el de `GD AI Studio`, que **ya trae** el parche de envío.
+Si el destino no lo tiene, copiá sólo `index.html`, `styles.css` y `particles.js`, y después
+aplicá el parche de la Tarea 1 sobre el `app.js` que ya exista.
+
+Ver el diseño sin instalar nada: abrir `design/mockups/ui-demo.html` en un navegador.
+Snapshot completo de trabajo: `design/ui-live/` (71 archivos) y `design/ui-live.zip`.
+Brief original del rediseño: `design/BRIEF.md`.
+
+Comparación por copia (para saber cuál tiene el diseño nuevo):
+
+| Archivo | `GD AI Studio` (nuevo) | `fresh` (viejo) |
+|---|---|---|
+| `renderer/styles.css` | 93.283 B | 61.998 B |
+| `renderer/app.js` | 162.252 B | 139.912 B |
 ## Reglas del proyecto (respetar)
 
 - Archivos **UTF-8 sin BOM**, finales de línea **CRLF**.

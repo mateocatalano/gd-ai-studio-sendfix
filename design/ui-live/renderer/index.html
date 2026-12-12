@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GD AI Studio</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="shell-header">
+    <div class="logo">
+      <div class="cube" aria-hidden="true"></div>
+      <span class="wordmark">GD AI<span> Studio</span></span>
+    </div>
+    <div class="shell-header-right">
+      <button id="btn-brain" class="header-btn" hidden>Knowledge</button>
+      <button id="btn-connect" class="header-btn" title="Connect AI">Connect AI</button>
+      <button id="btn-help" class="header-icon-btn" title="Help & Tutorial" aria-label="Help and Tutorial">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M6.35 6.2a1.75 1.75 0 0 1 3.35.65c0 1.05-1.45 1.35-1.45 2.25M8.25 11.5h.01" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <button id="btn-settings" class="header-icon-btn" title="Settings" aria-label="Settings">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M8 2.2v1.3M8 12.5v1.3M2.2 8h1.3M12.5 8h1.3M3.9 3.9l.9.9M11.2 11.2l.9.9M12.1 3.9l-.9.9M4.8 11.2l-.9.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="shell" id="shell">
+    <button class="rail rail-left" id="rail-sessions" title="Expand sessions">›<span>Sessions</span></button>
+    <aside class="col sessions" id="sessions-col" aria-label="Chat sessions">
+      <div class="col-head">
+        <div class="col-head-title">
+          <h2>Chats</h2>
+          <span class="session-count" id="session-count" aria-live="polite"></span>
+        </div>
+        <button class="col-toggle" id="btn-collapse-sessions" title="Collapse sessions" aria-label="Collapse sessions">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10 3.5L5.5 8L10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <button id="btn-new-session" type="button">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 3.25V12.75M3.25 8H12.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+        <span>New chat</span>
+      </button>
+
+      <div class="session-search-wrap">
+        <svg class="session-search-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.75" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M10.75 10.75L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input
+          type="search"
+          id="session-search"
+          class="session-search-input"
+          placeholder="Search chats… (/)"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search chats"
+        />
+        <button
+          type="button"
+          id="session-search-clear"
+          class="session-search-clear"
+          title="Clear search"
+          aria-label="Clear search"
+          hidden
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4.5 4.5L11.5 11.5M11.5 4.5L4.5 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="session-list-wrap">
+        <ul id="session-list" role="list"></ul>
+        <div id="session-empty" class="session-empty" hidden>
+          <p class="session-empty-title">No chats found</p>
+          <button type="button" id="session-empty-clear" class="session-empty-btn">Clear search</button>
+        </div>
+      </div>
+    </aside>
+    <div class="splitter v" data-split="sessions" title="Drag to resize width"></div>
+    <main class="col chat">
+      <div class="chat-header">
+        <h1 id="session-title">New session</h1>
+        <div id="model-dropdown" class="model-dropdown">
+          <button type="button" id="model-toggle" class="model-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Select model">
+            <span class="model-toggle-label">Select model</span>
+            <span class="model-toggle-chevron">▼</span>
+          </button>
+          <div id="model-panel" class="model-panel" role="listbox" hidden>
+            <div class="model-panel-search">
+              <div class="model-search-row">
+                <input type="search" id="model-panel-filter" placeholder="Search models…" autocomplete="off" aria-label="Filter models">
+                <label class="model-free-toggle"><input type="checkbox" id="model-free-only"><span>Free</span></label>
+              </div>
+            </div>
+            <div id="model-panel-groups" class="model-panel-groups" role="presentation"></div>
+          </div>
+        </div>
+        <!-- Hidden for smoke test compatibility -->
+        <input id="model-filter" type="search" placeholder="Search models…" autocomplete="off" hidden>
+        <select id="model-select" title="Select model" hidden></select>
+        <span id="model-images" class="model-images"></span>
+        <div id="level-chip" class="level-chip" hidden>
+          <span class="chip-name"></span>
+          <span class="chip-info"></span>
+        </div>
+        <div id="live-pill" class="live-pill" title="WSLiveEditor (Geometry Dash)">
+          <span class="live-pill-dot" id="live-pill-dot" aria-hidden="true"></span>
+          <button type="button" id="btn-quick-live-get" class="live-pill-btn" title="Import level from Geometry Dash editor">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Import GD</span>
+          </button>
+          <span class="live-pill-sep" aria-hidden="true"></span>
+          <button type="button" id="btn-quick-live-send" class="live-pill-btn primary" title="Send decorated level to Geometry Dash editor">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 11V3M4.5 6.5L8 3l3.5 3.5M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Send to GD</span>
+          </button>
+        </div>
+      </div>
+      <div id="chat" class="chat-bubble"></div>
+      <div id="welcome" class="welcome hidden">
+        <div class="welcome-badge">GD AI Studio</div>
+        <h2 class="welcome-title">What would you like to build?</h2>
+        <p>Choose a starting workflow or drop a level file below.</p>
+        <div class="suggestions">
+          <button class="sugg" data-text="Add and decorate a level">
+            <span>Add and decorate a level</span>
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="sugg" data-text="Analyze a reference level">
+            <span>Analyze a reference level</span>
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="sugg" data-text="Analyze song beats">
+            <span>Analyze song beats</span>
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="composer-wrap">
+        <div class="input-row">
+          <div id="attachments" class="attachments" aria-label="Attached reference images"></div>
+          <div id="work-status" class="work-status" hidden><span></span><button id="btn-continue" type="button">Continue working</button></div>
+          <textarea id="input" placeholder="Message GD AI Studio…" rows="1" spellcheck="false"></textarea>
+          <div id="styles-panel" class="styles-panel" hidden></div>
+          <div class="input-actions">
+            <div class="input-actions-left">
+              <button id="btn-styles" type="button" title="Styles" aria-label="Styles">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              </button>
+              <button id="btn-tips" type="button" title="Tips for better results" aria-label="Tips" popovertarget="tips-panel">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.25v3.5M8 5.2h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <button id="btn-insert-level" type="button">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span>Add files</span>
+              </button>
+            </div>
+            <div class="input-actions-right">
+              <button id="btn-mic" type="button" title="Dictation" aria-label="Dictation">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              </button>
+              <button id="btn-send" type="button" title="Send message" aria-label="Send message">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 12.5V3.5M4 7.5L8 3.5L12 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div class="splitter v" data-split="preview" title="Drag to resize width"></div>
+    <aside class="col preview" id="preview">
+      <div class="preview-header">
+        <h2>Preview</h2>
+        <button id="btn-collapse-preview" class="col-toggle" title="Collapse preview" aria-label="Collapse preview">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="preview-area" id="preview-area">
+        <div class="preview-placeholder" id="preview-placeholder">Load a level to see a preview.</div>
+        <div class="preview-image-wrap hidden" id="preview-image-wrap">
+          <div class="preview-rendering hidden" id="preview-rendering">Rendering…</div>
+          <div class="preview-loading hidden" id="preview-loading">Loading…</div>
+          <img id="preview-image" src="" alt="Preview">
+        </div>
+      </div>
+      <div class="time-control">
+        <label>Time <span id="time-display">0.0 s / 0.0 s</span></label>
+        <div class="scrub-buttons" id="scrub-buttons">
+          <button id="btn-scrub-5b" title="−5 s">−5s</button>
+          <button id="btn-scrub-1b" title="−1 s">−1s</button>
+          <button id="btn-scrub-1f" title="+1 s">+1s</button>
+          <button id="btn-scrub-5f" title="+5 s">+5s</button>
+        </div>
+        <input id="time-slider" type="range" min="0" max="100" step="0.1" value="0">
+        <button id="btn-play" title="Play/Pause (Space)">⏯</button>
+        <button id="btn-save-frame" title="Save current frame to session files" class="btn-secondary" hidden>Save frame</button>
+      </div>
+      <div class="splitter h" data-split="files" title="Drag to resize the preview (double-click: default)"></div>
+      <div class="files-list" id="files-panel">
+        <h3>Session files</h3>
+        <div id="files-list" class="files-scroll"></div>
+        <div class="files-empty" id="files-empty">No files in this session yet.</div>
+      </div>
+    </aside>
+    <button class="rail rail-right" id="rail-preview" title="Expand preview">‹<span>Preview</span></button>
+  </div>
+  <dialog id="dlg-connect" class="settings-dialog">
+    <div class="settings-form connect">
+      <h3>Connect AI</h3>
+      <p class="lead">Connect a subscription or a free provider. You only need one.</p>
+      <div class="conn-row" data-id="claude">
+        <div class="conn-text"><strong>Claude</strong><span class="conn-state" id="st-claude">…</span>
+          <small>Use your Claude subscription (Pro or Max) through Claude Code.</small></div>
+        <button type="button" id="btn-login-claude" class="btn-secondary">Sign in with Claude</button>
+      </div>
+      <div class="conn-row" data-id="openai">
+        <div class="conn-text"><strong>ChatGPT</strong><span class="conn-state" id="st-openai">…</span>
+          <small>Use your ChatGPT subscription (Plus or Pro). Sign-in opens in your browser.</small></div>
+        <button type="button" id="btn-login-openai" class="btn-secondary">Sign in with ChatGPT</button>
+      </div>
+      <div class="conn-code" id="openai-code" hidden>
+        <span id="openai-code-text"></span>
+        <input id="openai-code-input" type="text" placeholder="Code from your browser" class="text-input">
+        <button type="button" id="btn-openai-code" class="btn-primary">Confirm</button>
+      </div>
+      <div class="conn-row" data-id="free">
+        <div class="conn-text"><strong>Free providers</strong><span class="conn-state" id="st-free">…</span>
+          <small>OpenCode models work without signing in. Connect an API key for more models:</small></div>
+      </div>
+      <div class="conn-key">
+        <select id="key-provider"><option value="nvidia">NVIDIA</option><option value="openrouter">OpenRouter</option><option value="opencode">OpenCode Zen</option><option value="google">Google AI Studio (Gemini)</option></select>
+        <input id="key-input" type="password" placeholder="Paste API key" autocomplete="off" class="text-input">
+        <button type="button" id="btn-key-page" class="btn-secondary">Get API key</button>
+        <button type="button" id="btn-key-save" class="btn-primary">Save</button>
+      </div>
+      <div class="conn-saved" id="conn-saved" hidden>
+        <h4>Saved keys</h4>
+        <ul id="saved-keys-list"></ul>
+      </div>
+      <div class="conn-row" data-id="local">
+        <div class="conn-text"><strong>Personal local AI</strong><span class="conn-state" id="st-local">coming soon</span>
+          <small>A model tuned for GD AI Studio that runs on your own PC – coming in a later update.</small></div>
+        <button type="button" id="btn-local-setup" class="btn-secondary" hidden>Install & set up</button>
+        <button type="button" id="btn-local-other" class="btn-secondary" hidden>Choose another model</button>
+      </div>
+      <div class="conn-local-progress" id="local-progress" hidden>
+        <div class="local-step" id="local-step-text"></div>
+        <progress id="local-progress-bar" max="100" value="0"></progress>
+        <p id="local-progress-detail"></p>
+        <button type="button" id="btn-local-cancel" class="btn-ghost" hidden>Cancel</button>
+      </div>
+      <div class="conn-local-result" id="local-result" hidden>
+        <p id="local-result-text"></p>
+        <button type="button" id="btn-local-retry" class="btn-ghost" hidden>Retry</button>
+      </div>
+      <p class="conn-msg" id="conn-msg"></p>
+      <div class="settings-actions"><button type="button" id="btn-connect-close" class="btn-primary">Done</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-settings" class="settings-dialog">
+    <form class="settings-form">
+      <h3>Settings</h3>
+      <fieldset id="set-konto-section" class="settings-fieldset" hidden>
+        <legend>Account</legend>
+        <p id="konto-text" class="settings-hint"></p>
+        <p id="konto-meldung" class="settings-hint konto-meldung" hidden></p>
+        <div class="live-actions">
+          <button type="button" id="btn-konto-abmelden" class="btn-secondary">Sign out</button>
+          <button type="button" id="btn-konto-geraet" class="btn-ghost">Sign out this device</button>
+        </div>
+        <p id="konto-geraete-hinweis" class="settings-hint">You can use GD AI Studio on 2 devices. “Sign out this device” frees its slot, e.g. before you move to a new PC.</p>
+      </fieldset>
+      <fieldset id="set-update-section" class="settings-fieldset">
+        <legend>Updates</legend>
+        <p id="update-kopf" class="settings-hint"></p>
+        <p id="update-text" class="settings-hint"></p>
+        <div class="live-actions">
+          <button type="button" id="btn-update-pruefen" class="btn-secondary">Check for updates</button>
+          <button type="button" id="btn-update-neustart" class="btn-primary" hidden>Restart now</button>
+        </div>
+      </fieldset>
+      <fieldset id="set-betreiber-section" class="settings-fieldset" hidden>
+        <legend>Operator (Host only)</legend>
+        <p id="betreiber-stand" class="settings-hint"></p>
+        <div class="betreiber-zeile">
+          <label>New version <input id="betreiber-version" type="text" class="text-input" placeholder="1.0.1" maxlength="20"></label>
+        </div>
+        <label>What's new (shown to customers)
+          <textarea id="betreiber-notizen" class="text-input" rows="3" maxlength="4000" placeholder="New hell style, faster preview, fixes"></textarea>
+        </label>
+        <label class="check"><input id="betreiber-ohne-motor" type="checkbox"> Reuse the built engine (faster; only if src/ did not change)</label>
+        <label class="check"><input id="betreiber-mit-host" type="checkbox"> Also build a Host installer with this version</label>
+        <div class="live-actions">
+          <button type="button" id="btn-betreiber-veroeffentlichen" class="btn-primary">Build &amp; publish to everyone</button>
+          <button type="button" id="btn-betreiber-freigeben" class="btn-secondary" hidden>Release to everyone</button>
+          <button type="button" id="btn-betreiber-host" class="btn-ghost" hidden>Install Host build</button>
+          <button type="button" id="btn-betreiber-abbrechen" class="btn-ghost" hidden>Stop</button>
+        </div>
+        <p id="betreiber-meldung" class="settings-hint konto-meldung" hidden></p>
+        <pre id="betreiber-log" class="betreiber-log" hidden></pre>
+      </fieldset>
+      <label class="nur-entwicklung">Python path
+        <input id="set-python" type="text" class="text-input">
+      </label>
+      <label>Geometry Dash resources folder
+        <input id="set-gd" type="text" class="text-input">
+      </label>
+      <label>OpenCode address
+        <input id="set-opencode" type="text" placeholder="leave blank to start a local server" class="text-input">
+      </label>
+      <label>OpenCode executable path
+        <input id="set-opencode-program" type="text" placeholder="leave blank to detect automatically" class="text-input">
+      </label>
+      <label class="check"><input id="set-opencode-autostart" type="checkbox"> Start the OpenCode server automatically</label>
+      <label class="nur-entwicklung">Dictation service address
+        <input id="set-diktat-adresse" type="text" placeholder="http://127.0.0.1:8730" class="text-input">
+      </label>
+      <label class="nur-entwicklung">Knowledge repository folder (developer)
+        <input id="set-gd-knowledge" type="text" placeholder="leave blank to use saved knowledge" class="text-input">
+      </label>
+      <label class="nur-entwicklung">Knowledge project folder (developer)
+        <input id="set-gd-brain" type="text" class="text-input">
+      </label>
+      <label class="nur-entwicklung">Additional GD references folder (optional)
+        <input id="set-gd-prior" type="text" class="text-input">
+      </label>
+      <fieldset id="set-quality-section" class="settings-fieldset">
+        <legend>Quality check</legend>
+        <label class="check"><input id="set-quality" type="checkbox"> Let the AI check its own work before showing it (recommended)</label>
+        <p class="settings-hint">The AI works privately, measures its result and compares it with your reference images. You only see results that pass; it keeps improving until they are very good. Needs a model that can see images.</p>
+        <div class="live-actions">
+          <span id="quality-ref-count" class="settings-hint">Reference images: …</span>
+          <button type="button" id="btn-quality-refs" class="btn-secondary">Open reference folder</button>
+        </div>
+        <p class="settings-hint">Put screenshots of beautiful levels (from the game) into this folder. They stay on your computer.</p>
+      </fieldset>
+      <fieldset id="set-live-section" class="settings-fieldset">
+        <legend>Live editor connection (WSLiveEditor)</legend>
+        <label class="check"><input id="set-live-enabled" type="checkbox"> Enable live connection to Geometry Dash editor (ws://127.0.0.1:1313)</label>
+        <p class="settings-hint">Requires the WSLiveEditor Geode mod v3. Only works while the level editor is open in Geometry Dash. <a href="#" id="link-wsliveeditor" class="settings-link">How to install Geode and WSLiveEditor</a></p>
+        <div id="live-status" class="live-status hidden">
+          <span class="status-dot"></span>
+          <span class="status-text">Checking…</span>
+        </div>
+        <div id="live-actions" class="live-actions hidden">
+          <button type="button" id="btn-live-get" class="btn-secondary">Get level from editor</button>
+          <button type="button" id="btn-live-send" class="btn-primary">Send to editor</button>
+          <button type="button" id="btn-live-remove" class="btn-secondary">Remove AI deco</button>
+        </div>
+        <p id="live-hint" class="settings-hint hidden">Open your level in the Geometry Dash editor and make sure the WSLiveEditor mod is active.</p>
+      </fieldset>
+      <div class="settings-actions">
+        <button type="button" id="btn-settings-cancel" class="btn-ghost">Cancel</button>
+        <button type="submit" class="btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-brain" class="settings-dialog">
+    <h3>Knowledge</h3>
+    <p id="brain-detail">Checking knowledge…</p>
+    <p>The AI can search and read complete sources. Relevant references and design rules are available in chat.</p>
+    <div class="settings-actions">
+      <button id="btn-brain-refresh" type="button" class="btn-secondary">Sync now</button>
+      <button id="btn-brain-close" type="button" class="btn-primary">Close</button>
+    </div>
+  </dialog>
+
+  <!-- License gate: shown until a valid license is active (Patreon sign-in via the license server) -->
+  <dialog id="dlg-lizenz" class="setup-dialog lizenz-dialog" aria-labelledby="lizenz-titel">
+    <div class="lizenz-karte">
+      <div class="lizenz-marke"><div class="cube"></div><span class="wordmark">GD AI<span> Studio</span></span></div>
+      <h2 id="lizenz-titel"></h2>
+      <p id="lizenz-text" class="lizenz-text"></p>
+      <p id="lizenz-hinweis" class="lizenz-hinweis" hidden></p>
+      <p id="lizenz-nummer" class="lizenz-nummer" hidden>Your number: <strong id="lizenz-nummer-wert"></strong></p>
+      <ul id="lizenz-geraete" class="lizenz-geraete" hidden></ul>
+      <div id="lizenz-laeuft" class="lizenz-laeuft" hidden><span class="lizenz-spinner" aria-hidden="true"></span></div>
+      <div id="lizenz-knoepfe" class="lizenz-knoepfe"></div>
+    </div>
+  </dialog>
+
+  <!-- Setup Assistant Overlay -->
+  <dialog id="dlg-setup" class="setup-dialog">
+    <div class="setup-content">
+      <div class="setup-progress" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-label="Setup progress">
+        <span class="setup-step" data-step="1"></span>
+        <span class="setup-step" data-step="2"></span>
+        <span class="setup-step" data-step="3"></span>
+      </div>
+      <div class="setup-pages">
+        <div class="setup-page" data-step="1">
+          <h2 id="setup-title-1"></h2>
+          <p id="setup-body-1"></p>
+        </div>
+        <div class="setup-page" data-step="2" hidden>
+          <h2 id="setup-title-2"></h2>
+          <p id="setup-body-2"></p>
+          <div class="provider-cards" id="provider-cards"></div>
+          <div class="setup-test-area">
+            <button type="button" id="btn-setup-test" class="btn-primary" hidden>Test connection</button>
+            <p id="setup-test-msg" class="setup-msg"></p>
+          </div>
+        </div>
+        <div class="setup-page" data-step="3" hidden>
+          <h2 id="setup-title-3"></h2>
+          <p id="setup-body-3"></p>
+          <div class="setup-actions">
+            <button type="button" id="btn-start-tutorial" class="btn-primary"></button>
+            <button type="button" id="btn-skip-setup" class="btn-ghost"></button>
+          </div>
+        </div>
+      </div>
+      <div class="setup-nav">
+        <button type="button" id="btn-setup-back" class="btn-ghost" disabled>Back</button>
+        <button type="button" id="btn-setup-next" class="btn-primary">Next</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Tutorial Tour Overlay -->
+  <div id="tutorial-overlay" class="tutorial-overlay" hidden>
+    <div class="tutorial-backdrop" aria-hidden="true"></div>
+    <div class="tutorial-spotlight" aria-hidden="true"></div>
+    <div class="tutorial-bubble" role="dialog" aria-label="Tutorial">
+      <div class="tutorial-header">
+        <span class="tutorial-progress" id="tutorial-progress">1 / 9</span>
+        <button type="button" class="tutorial-close" id="btn-tutorial-close" aria-label="Exit tutorial">×</button>
+      </div>
+      <h3 class="tutorial-chapter-title" id="tutorial-chapter-title"></h3>
+      <p class="tutorial-chapter-body" id="tutorial-chapter-body"></p>
+      <div class="tutorial-nav">
+        <button type="button" id="btn-tutorial-prev" class="btn-ghost" disabled>Previous</button>
+        <button type="button" id="btn-tutorial-next" class="btn-primary">Next</button>
+        <button type="button" id="btn-tutorial-end" class="btn-ghost">End tutorial</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Menu -->
+  <menu id="help-menu" class="help-menu" hidden>
+    <menuitem id="help-replay">Replay tutorial</menuitem>
+    <menuitem id="help-chapters">Chapters…</menuitem>
+    <hr>
+    <menuitem id="help-setup">Setup assistant</menuitem>
+    <hr>
+    <menuitem id="help-support">Support (Patreon)</menuitem>
+    <menuitem id="help-ideas">Share an idea (Patreon)</menuitem>
+  </menu>
+
+  <!-- Tips for better results (opens above the message box) -->
+  <div id="tips-panel" class="tips-panel" popover>
+    <h3>Tips for better results</h3>
+    <ul>
+      <li><b>Be specific.</b> Name materials, colors and motifs. “Sandstone blocks with hieroglyphs, pale yellow sky, two dark pyramids” works far better than “desert”.</li>
+      <li><b>Cover every part:</b> blocks, slopes, spikes, saws, background, foreground, effects.</li>
+      <li><b>Ask for contrast.</b> “Blocks clearly darker than the sky, with a visible edge” keeps the gameplay readable.</li>
+      <li><b>Start with a bare layout.</b> Re-decorating a level that already has decoration is not supported yet.</li>
+      <li><b>Go part by part.</b> Give feedback after each part: “darker slopes, bigger symbols, fewer particles”.</li>
+      <li><b>Pick the right model.</b> For new styles use a strong Vision model such as Claude. Free models do best with the ready-made Styles.</li>
+      <li><b>Not satisfied?</b> The studio rates its own work. If it says “not good enough yet”, tell it what to fix and it continues.</li>
+      <li><b>Checking it in the game:</b> import the result as a copy. The decoration is on editor layer 10, so set the editor to “All layers”. Play from the start: start positions skip the decorated part, and only the part you asked for is decorated.</li>
+    </ul>
+  </div>
+
+  <!-- Update ready (public edition): shown only after the downloaded update passed the signature check -->
+  <aside id="update-banner" class="update-banner" role="status" popover="manual">
+    <div class="update-banner-text">
+      <strong id="update-banner-titel"></strong>
+      <span id="update-banner-text"></span>
+      <details id="update-banner-details" hidden><summary>What's new</summary><p id="update-banner-notizen"></p></details>
+    </div>
+    <div class="update-banner-knoepfe">
+      <button type="button" id="btn-update-banner-spaeter" class="btn-ghost">Later</button>
+      <button type="button" id="btn-update-banner-neustart" class="btn-primary">Restart now</button>
+    </div>
+  </aside>
+
+  <!-- Startup loading screen (Apple Motion Graphics) -->
+  <div id="startup-overlay" class="startup-overlay">
+    <div class="startup-box">
+      <div class="startup-hero">
+        <span class="startup-word startup-w1">Welcome</span>
+        <span class="startup-word startup-w2">to</span>
+        <span class="startup-brand">
+          <span class="cube startup-logo" aria-hidden="true"></span>
+          <span class="startup-brand-text">GD AI<span> Studio</span></span>
+        </span>
+      </div>
+      <div class="startup-status-row">
+        <span class="startup-spinner-sm" id="startup-spinner-sm" aria-hidden="true"></span>
+        <div id="startup-status" class="startup-status">Checking updates…</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="demo-mock.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
